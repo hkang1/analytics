@@ -40,7 +40,7 @@ lines in `/usr/local/bin/swanpan-traffic` and `/usr/local/bin/swanpan-referrals`
 | `/usr/local/bin/swanpan-referrals-render` | JSON → HTML |
 | `/usr/local/bin/swanpan-index` | rebuilds `index.html` |
 | `/var/www/traffic/` | generated reports (`www-data`, `750`) |
-| `/var/lib/swanpan-traffic/<site>/` | GoAccess persistence per site (**back this up**, §5) |
+| `/var/lib/swanpan-traffic/<site>/` | GoAccess persistence per site (**back this up**, §5); top directory `root:root 750` |
 | `/var/lib/swanpan-traffic-referrals/` | referral persistence (`750`) (**back this up**, §5) |
 | `/var/lib/swanpan-traffic-referrals/<site>/db/` | GoAccess persistence for the referral report. `swanpan-referrals` creates it if missing; GoAccess fails without it |
 | `/var/lib/swanpan-traffic-referrals/<site>/referrers.json` | intermediate JSON, never served |
@@ -246,8 +246,9 @@ There are three old copies of the traffic state, made by hand on 27–28 October
 /var/lib/swanpan-traffic.bak-20261028-001339
 ```
 
-Nothing references them (no script, unit or config). They hold visitor IPs in
-world-readable (`755`) directories. They are **safe to delete after review**:
+Nothing references them (no script, unit or config). They hold visitor IPs;
+since 2026-11-29 they are `root:root 700`. They are **safe to delete after
+review**:
 
 ```sh
 ls -la /var/lib/swanpan-traffic.bak-*
@@ -337,9 +338,11 @@ picked up by a reload. That reason does not apply to a certificate change.
   `/var/lib/swanpan-traffic-referrals/`, or turn on DigitalOcean droplet
   backups.
 - **Delete the old `.bak-*` state copies** after review (§5).
-- `/var/lib/swanpan-traffic/` and its per-site directories are world-readable
-  (`755`, files `644`) and contain visitor IPs. `install.sh` step 4 creates the
-  top directory as `755`.
+- Fixed 2026-11-29: `/var/lib/swanpan-traffic/` (visitor IPs) was world-readable;
+  it is now `root:root 750`, like the referrals state, and `install.sh` step 4
+  creates it that way. The files inside are still `644`, but the closed top
+  directory keeps every non-root account (including `www-data`) out. Both
+  report jobs run as root, so nothing else needs to read it.
 - `install.sh` step 6 does not check `minehunt-prod` (§3).
 - **No log archival** — nginx logs are kept for 14 days (`rotate 14`).
 - The repo is **public** — do not add private hostnames, IPs beyond what is
