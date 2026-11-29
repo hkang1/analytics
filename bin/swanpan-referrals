@@ -28,7 +28,7 @@
 # ---------------------------------------------------------------------------
 #
 # Writes:
-#   /var/www/traffic/referrals-<site>.html   served behind basic auth
+#   /var/www/traffic/referrals-<site>.html   served behind Cloudflare Access
 # JSON is kept in a private state dir and is NOT served.
 
 set -euo pipefail

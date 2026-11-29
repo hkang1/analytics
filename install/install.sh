@@ -2,14 +2,16 @@
 #
 # Install the traffic-reporting stack on the swanpan droplet.
 #
-# Idempotent: safe to re-run. Every step checks before acting, so running this
-# on an already-configured box changes nothing.
+# Safe to re-run, but NOT a no-op: every run may apt-get install goaccess,
+# re-fetches Cloudflare's ranges and rewrites the real_ip config, and RESTARTS
+# nginx (step 10), which briefly takes down every site on this shared droplet.
+# See docs/ops/README.md section 3.
 #
 # Reproduces:
 #   - Cloudflare real_ip so logs record visitors, not edge addresses
 #   - a log_format carrying $request_time and $cf_ipcountry
 #   - the swanpan-traffic job and its 10-minute timer
-#   - the analytics.limeyeti.com vhost behind basic auth
+#   - the analytics.limeyeti.com vhost (Cloudflare Access is the gate)
 #
 # Deliberately does NOT:
 #   - touch the product vhosts beyond the access_log format (see step 5)
@@ -190,7 +192,7 @@ sleep 1
 ls -lh "$TRAFFIC_DIR"/*.html 2>/dev/null | sed 's/^/   /' || echo "   no reports yet"
 
 say "Done"
-echo "   https://$DOMAIN/   (basic auth)"
+echo "   https://$DOMAIN/   (expect a 302 to Cloudflare Access when signed out)"
 echo
 echo "   If '/'\'' returns 404 while /index.html works, the cause is almost"
 echo "   always alias-vs-root -- see README trap 6."

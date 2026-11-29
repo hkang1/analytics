@@ -219,14 +219,12 @@ real traffic means most hits are logged-in navigation, not new arrivals.
 
 ### Schedule: daily at 04:17 UTC, and why not midnight
 
-nginx logs rotate **daily at ~23:55** (`/etc/logrotate.d/nginx`: `daily` +
-`postrotate nginx rotate`). The live `*.log` is renamed to `*.log.1` and starts
-over. This job reads only the live `*.log`, so a run must land inside a
-rotation window or that day's tail is never seen.
-
-04:17 sits ~4h after rotation: every run sees all of the current file plus the
-tail of the previous day. The overlap is harmless — `--persist` de-duplicates
-by visit key.
+**Known gap.** nginx logs rotate when `logrotate.timer` fires
+(`OnCalendar=daily`, about **00:00 UTC**), not at ~23:55 as this section used
+to say. The live `*.log` is renamed to `*.log.1` and starts over. This job
+reads only the live `*.log`, so a 04:17 run sees only 00:00–04:17; everything
+from 04:17 to 24:00 rotates into `*.log.1` before the next run and is never
+counted. The fix is to read `*.log.1` too. See `docs/ops/README.md` §5.
 
 Midnight UT is deliberately avoided. It is minutes from rotation, so clock skew
 or a slow logrotate would skip a whole day silently. `Persistent=true` re-fires
@@ -333,8 +331,9 @@ holding the origin IP goes straight past Cloudflare. The fix is a packet filter:
 allow 80/443 only from Cloudflare's published ranges, keep SSH open so the box
 can't be locked out, and arm a rollback timer in case the rule set is wrong.
 
-That script lives in the swanpan repo rather than here — it covers the product
-sites too.
+No script maintains these rules: they were added by hand, following
+`hkang1/droplets` → `runbooks/rebuild-fox-droplet.md`, and must be updated by
+hand when Cloudflare changes its ranges. See `docs/ops/README.md` §2.
 
 ## Reading the reports
 
