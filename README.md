@@ -119,6 +119,9 @@ Every one of these cost real time. They are not hypothetical.
    `...2c0f:f248::/32real_ip_header CF-Connecting-IP;` and nginx reports
    `invalid number of arguments in "set_real_ip_from" directive`. Always
    `printf '\n'` between the chunks.
+   It also makes a plain `while read` loop skip the last range of each file:
+   use `while read -r r || [[ -n $r ]]`. (That bug left `131.0.72.0/22` and
+   `2c0f:f248::/32` out of ufw and `real_ip` until 2026-11-29.)
 
 2. **The nginx error line number is where it gave up, not where the fault is.**
    It pointed at line 24 for a file whose real problem was line 3.

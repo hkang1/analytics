@@ -57,11 +57,11 @@ echo "   $v4 IPv4 + $v6 IPv6 ranges"
   echo "#"
   echo "# CF-Connecting-IP is set by Cloudflare and overwritten on every request,"
   echo "# so a client cannot forge it."
-  while read -r r; do [[ -n $r ]] && echo "set_real_ip_from $r;"; done < "$TMP/v4"
+  while read -r r || [[ -n $r ]]; do [[ -n $r ]] && echo "set_real_ip_from $r;"; done < "$TMP/v4"
   # NOTE: these files have no trailing newline. Without an explicit newline
   # between chunks, the last range concatenates with the next line.
   printf '\n'
-  while read -r r; do [[ -n $r ]] && echo "set_real_ip_from $r;"; done < "$TMP/v6"
+  while read -r r || [[ -n $r ]]; do [[ -n $r ]] && echo "set_real_ip_from $r;"; done < "$TMP/v6"
   echo
   echo "real_ip_header CF-Connecting-IP;"
 } > /etc/nginx/conf.d/cloudflare-realip.conf
