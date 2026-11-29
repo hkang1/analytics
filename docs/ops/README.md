@@ -97,12 +97,21 @@ means visitors who reach Cloudflare through that range cannot load **any**
 site on this droplet. A range missing from `real_ip` means those visitors are
 logged as Cloudflare edge addresses.
 
-**Known gap today:** both lists are missing the **last** entry of each
-Cloudflare file: `131.0.72.0/22` (IPv4) and `2c0f:f248::/32` (IPv6). ufw has
-14 of Cloudflare's 15 IPv4 ranges and 6 of its 7 IPv6 ranges, and
-`cloudflare-realip.conf` has the same 14 + 6. The cause is that Cloudflare's
-files have no trailing newline, so a `while read` loop skips the last line.
-`install.sh` step 2 has this bug, so re-running it will not fix the gap. See §8.
+**Fixed 2026-11-29:** both lists had been missing the **last** entry of each
+Cloudflare file, `131.0.72.0/22` (IPv4) and `2c0f:f248::/32` (IPv6), because
+the files have no trailing newline and a plain `while read` loop skips the last
+line. The ranges were added to ufw and `cloudflare-realip.conf` (nginx tested,
+then reloaded), and `install.sh` step 2 now reads the last line too. Both lists
+now hold Cloudflare's full 15 IPv4 + 7 IPv6 ranges. If you update ufw by hand,
+watch for the same thing: the last line of each file has no newline.
+
+To compare the live lists with Cloudflare's (read-only):
+
+```sh
+diff <( (curl -s https://www.cloudflare.com/ips-v4; echo; curl -s https://www.cloudflare.com/ips-v6; echo) | grep . | sort) \
+     <(grep -oP '(?<=set_real_ip_from )[^;]+' /etc/nginx/conf.d/cloudflare-realip.conf | sort)
+ufw status | grep -c '^80,443'   # expect 22
+```
 
 ---
 
@@ -327,11 +336,9 @@ picked up by a reload. That reason does not apply to a certificate change.
 
 ## 8. Open work
 
-- **Cloudflare ranges are incomplete** (§2): `131.0.72.0/22` and
-  `2c0f:f248::/32` are missing from both ufw and `cloudflare-realip.conf`.
-  `install.sh` step 2 drops the last line of each list (`while read` without a
-  trailing newline), so fix the installer before re-running it. Adding the
-  ufw rules changes the firewall for every site on the droplet.
+- **Cloudflare ranges aren't checked automatically** (§2): nothing alerts when
+  Cloudflare changes its list. Compare by hand now and then (fixed 2026-11-29:
+  the two missing ranges were added).
 - **Referral report gap** (§5): `swanpan-referrals` should also read
   `*.access.log.1`.
 - **No backups** (§5): back up `/var/lib/swanpan-traffic/` and
