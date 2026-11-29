@@ -4,7 +4,9 @@
 #   sudo bash /tmp/install-referrals.sh          # install + one test run
 #   sudo bash /tmp/install-referrals.sh --no-run # install only
 #
-# Idempotent. Does not touch the existing swanpan-traffic job or its state.
+# Safe to re-run, but not a no-op: it restarts swanpan-referrals.timer and runs
+# the job once (unless --no-run). Does not touch the existing swanpan-traffic
+# job or its state.
 set -euo pipefail
 
 # Find the payload. Tried in order, first one that actually CONTAINS the files
@@ -90,14 +92,12 @@ EOF
 # Once a day, at 04:17 UTC -- deliberately NOT on the hour, and deliberately
 # well away from log rotation.
 #
-# nginx logs rotate DAILY at ~23:55 (see /etc/logrotate.d/nginx, 'daily' +
-# postrotate 'nginx rotate'). Whatever remains in *.log at that moment is
-# renamed to *.log.1 and starts over. This job is fed ONLY the live *.log, so
-# a run must happen INSIDE each rotation window or the day's tail is skipped.
-#
-# 23:55 -> 04:17 leaves a ~20h window, so a run always sees everything logged
-# since the last rotation plus ~4h of the previous day's tail: no gap, and the
-# overlap is harmless because --persist de-duplicates by the visit key.
+# KNOWN GAP: nginx logs rotate when logrotate.timer fires (OnCalendar=daily,
+# i.e. about 00:00 UTC), not at ~23:55 as this comment used to say. Whatever
+# remains in *.log at that moment is renamed to *.log.1 and starts over. This
+# job is fed ONLY the live *.log, so a 04:17 run sees 00:00-04:17 and the
+# rest of each day (04:17-24:00) rotates away unseen. The fix is to also read
+# *.log.1; see docs/ops/README.md section 5.
 #
 # Refusing 'OnCalendar=*-*-* 00:00' here: midnight UT is within minutes of
 # rotation, so any clock skew or a slow logrotate would silently skip a day.
@@ -135,7 +135,7 @@ if [[ "${1:-}" != "--no-run" ]]; then
 fi
 
 echo
-echo "=== served check (expect 401 anon) ==="
+echo "=== served check (expect 302 to Cloudflare Access when signed out) ==="
 curl -s -o /dev/null -w "  /referrals-swanpan.html -> %{http_code}\n" \
   https://analytics.limeyeti.com/referrals-swanpan.html
 curl -s -o /dev/null -w "  /referrals-hoyoul.html  -> %{http_code}\n" \
