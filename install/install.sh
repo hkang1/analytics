@@ -74,7 +74,7 @@ echo "   installed"
 say "4. Report directories"
 # 750 + www-data: these pages list visitor IPs. Not world-readable.
 install -d -o www-data -g www-data -m 750 "$TRAFFIC_DIR"
-install -d -o root -g root -m 755 "$STATE_DIR"
+install -d -o root -g root -m 750 "$STATE_DIR"  # root only: GoAccess state holds visitor IPs
 echo "   $TRAFFIC_DIR and $STATE_DIR ready"
 
 say "5. The job and its timer"
