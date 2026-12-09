@@ -335,7 +335,7 @@ allow 80/443 only from Cloudflare's published ranges, keep SSH open so the box
 can't be locked out, and arm a rollback timer in case the rule set is wrong.
 
 No script maintains these rules: they were added by hand, following
-`hkang1/droplets` → `runbooks/rebuild-fox-droplet.md`, and must be updated by
+`hkang1/droplets` → `runbooks/rebuild-websites-droplet.md`, and must be updated by
 hand when Cloudflare changes its ranges. See `docs/ops/README.md` §2.
 
 ## Reading the reports
